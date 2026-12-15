@@ -1,52 +1,21 @@
-import { Box, Typography, Button, Modal, Stack, CircularProgress } from "@mui/material";
+import { Box, Typography, Button, Modal, CircularProgress } from "@mui/material";
+import GroupShareActions from "./GroupShareActions";
 
+// 매칭 직전 확인 모달
+// showShareInfo=true (A안): 그룹 이름·비밀번호 안내와 복사/카톡공유 버튼을 함께 보여준다.
+// showShareInfo=false (B안): 안내·공유는 매칭 완료 화면으로 옮기고, 여기서는 매칭 확인만 받는다.
 const GroupInfoModal = ({
   open,
   onClose,
   leaderName,
   groupName,
   groupPassword,
-  onCopy,
+  participantCount,
+  showShareInfo = true,
   onConfirm,
   isSubmitting = false,
   onNotify,
 }) => {
-  const handleKakaoShare = () => {
-    if (!window.Kakao || !window.Kakao.isInitialized()) {
-      onNotify?.("카카오톡 공유를 사용할 수 없습니다. 복사하기를 이용해주세요.", "warning");
-      return;
-    }
-    try {
-      // Kakao.Link는 deprecated — 신규 SDK의 Kakao.Share를 우선 사용
-      const shareApi = window.Kakao.Share ?? window.Kakao.Link;
-      shareApi.sendDefault({
-        objectType: "feed",
-        content: {
-          title: `📢 ${leaderName}님이 만든 그룹 "${groupName}"의 비밀번호! 🔑`,
-          description: `비밀번호는 "${groupPassword}"입니다.\n매칭 후 결과를 확인해보세요!`,
-          imageUrl: "https://manittomaker.com/dog_white.JPG",
-          link: {
-            mobileWebUrl: `https://manittomaker.com/checkResults`,
-            webUrl: `https://manittomaker.com/checkResults`,
-          },
-        },
-        buttons: [
-          {
-            title: "결과 보기",
-            link: {
-              mobileWebUrl: `https://manittomaker.com/checkResults`,
-              webUrl: `https://manittomaker.com/checkResults`,
-            },
-          },
-        ],
-      });
-    } catch (error) {
-      // 팝업 차단·파라미터 오류 등으로 공유 창이 열리지 못한 경우
-      console.error("카카오톡 공유 실패:", error);
-      onNotify?.("카카오톡 공유에 실패했습니다. 복사하기를 이용해주세요.", "error");
-    }
-  };
-
   return (
     <Modal open={open} onClose={isSubmitting ? undefined : onClose}>
       <Box
@@ -72,57 +41,49 @@ const GroupInfoModal = ({
         >
           📌 {leaderName}님!
         </Typography>
-        <Typography
-          sx={{
-            color: "#333333",
-            fontSize: "1rem",
-            fontWeight: "bold",
-            mb: 2,
-          }}
-        >
-          이 그룹의 이름은{" "}
-          <strong style={{ color: "#FF85A2" }}>{groupName}</strong>이고
-          <br />
-          비밀번호는{" "}
-          <strong style={{ color: "#FF85A2" }}>{groupPassword}</strong>입니다.
-        </Typography>
 
-        <Stack direction="row" spacing={1.5} justifyContent="center" sx={{ mb: 2 }}>
-          <Button
-            variant="outlined"
-            sx={{
-              flex: 1,
-              maxWidth: 140,
-              color: "#D81B60",
-              borderColor: "#D81B60",
-              backgroundColor: "white",
-              "&:hover": { backgroundColor: "#FFEAF0", borderColor: "#D81B60" },
-            }}
-            onClick={onCopy}
-          >
-            복사하기
-          </Button>
+        {showShareInfo ? (
+          <>
+            <Typography
+              sx={{
+                color: "#333333",
+                fontSize: "1rem",
+                fontWeight: "bold",
+                mb: 2,
+              }}
+            >
+              이 그룹의 이름은{" "}
+              <strong style={{ color: "#FF85A2" }}>{groupName}</strong>이고
+              <br />
+              비밀번호는{" "}
+              <strong style={{ color: "#FF85A2" }}>{groupPassword}</strong>입니다.
+            </Typography>
 
-          <Button
-            variant="contained"
-            sx={{
-              flex: 1,
-              maxWidth: 140,
-              backgroundColor: "#FFD700",
-              color: "black",
-              "&:hover": { backgroundColor: "#FFC107" },
-              whiteSpace: "nowrap",
-            }}
-            onClick={handleKakaoShare}
-          >
-            <img
-              src="/talkkakao.png"
-              alt=""
-              style={{ width: "20px", height: "20px", marginRight: "6px" }}
+            <GroupShareActions
+              leaderName={leaderName}
+              groupName={groupName}
+              groupPassword={groupPassword}
+              onNotify={onNotify}
+              placement="modal"
+              tone="light"
+              sx={{ mb: 2 }}
             />
-            카톡공유
-          </Button>
-        </Stack>
+          </>
+        ) : (
+          <Typography
+            sx={{
+              color: "#333333",
+              fontSize: "1rem",
+              fontWeight: "bold",
+              mb: 2,
+            }}
+          >
+            참가자{" "}
+            <strong style={{ color: "#FF85A2" }}>{participantCount}명</strong>으로
+            <br />
+            매칭을 진행할까요?
+          </Typography>
+        )}
 
         {/* 매칭은 되돌릴 수 없다는 사실을 실행 직전에 명확히 안내 */}
         <Typography variant="body2" sx={{ color: "#B26500", mb: 1.5 }}>

@@ -18,7 +18,7 @@ import StepIndicator from "../components/StepIndicator";
 import AppSnackbar from "../components/AppSnackbar";
 import useSnackbar from "../hooks/useSnackbar";
 import { submitNames } from "../api/createMatch";
-import { shareOrCopy } from "../utils/share";
+import { trackEvent } from "../utils/analytics";
 import useGroupStore from "../store/groupStore";
 
 const InputNamesPage = () => {
@@ -32,7 +32,7 @@ const InputNamesPage = () => {
   const { showSnackbar, snackbarProps } = useSnackbar();
   const navigate = useNavigate();
 
-  const { groupName, leaderName, groupPassword } = useGroupStore();
+  const { groupName, leaderName, groupPassword, variant } = useGroupStore();
 
   // 추가/수정 후 입력창에 포커스를 되돌려 연속 입력이 끊기지 않게 함
   const refocusInput = () => inputRef.current?.focus();
@@ -106,6 +106,7 @@ const InputNamesPage = () => {
       showSnackbar("최소 2명 이상의 이름을 입력해주세요.", "warning");
       return;
     }
+    trackEvent("match_modal_open");
     setModalOpen(true);
   };
 
@@ -115,6 +116,7 @@ const InputNamesPage = () => {
       return;
     }
 
+    trackEvent("match_confirm_click");
     setIsSubmitting(true); // 매칭은 되돌릴 수 없으므로 중복 요청 방지가 특히 중요
     try {
       const result = await submitNames(groupId, names);
@@ -127,6 +129,7 @@ const InputNamesPage = () => {
       }
 
       useGroupStore.getState().setMatches(result.result);
+      trackEvent("match_complete");
       navigate(`/finalResult/${groupId}`);
     } catch (error) {
       console.error("❌ 매칭 오류:", error);
@@ -150,19 +153,6 @@ const InputNamesPage = () => {
 
       showSnackbar(userMessage, "error");
       setIsSubmitting(false);
-    }
-  };
-
-  const handleCopyToClipboard = async () => {
-    const text = `${leaderName}님!!\n이 그룹의 이름은 "${groupName}"이고 비밀번호는 "${groupPassword}"입니다! 저장하고 가세요!`;
-    try {
-      const outcome = await shareOrCopy(text);
-      if (outcome === "copied") {
-        showSnackbar("클립보드에 복사되었습니다!", "success");
-      }
-    } catch (error) {
-      console.error("복사 실패:", error);
-      showSnackbar("복사에 실패했습니다. 화면을 캡처해주세요.", "error");
     }
   };
 
@@ -314,7 +304,8 @@ const InputNamesPage = () => {
           leaderName={leaderName}
           groupName={groupName}
           groupPassword={groupPassword}
-          onCopy={handleCopyToClipboard}
+          participantCount={names.length}
+          showShareInfo={variant !== "B"}
           onConfirm={handleSubmitNames}
           isSubmitting={isSubmitting}
           onNotify={showSnackbar}

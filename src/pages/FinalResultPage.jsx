@@ -3,6 +3,7 @@ import { Box, Typography, Container, Button, Stack } from "@mui/material";
 import GoogleAd from "../components/GoogleAdComponent";
 import MatchCard from "../components/MatchCard";
 import StepIndicator from "../components/StepIndicator";
+import GroupShareActions from "../components/GroupShareActions";
 import AppSnackbar from "../components/AppSnackbar";
 import useSnackbar from "../hooks/useSnackbar";
 import { shareOrCopy } from "../utils/share";
@@ -12,8 +13,10 @@ const FinalResultPage = () => {
   const { groupId } = useParams();
   const navigate = useNavigate();
   // 공유 완료 상태는 store에 persist — 새로고침해도 체크 표시 유지
-  const { groupName, leaderName, groupPassword, matches, sentStatusByGroup, markSent } =
+  const { groupName, leaderName, groupPassword, variant, matches, sentStatusByGroup, markSent } =
     useGroupStore();
+  // B안: 매칭 확인 모달에 있던 그룹 비밀번호 안내·공유 버튼을 이 화면 상단에서 보여준다
+  const isVariantB = variant === "B";
   const sentStatus = sentStatusByGroup[groupId] ?? {};
   const { showSnackbar, snackbarProps } = useSnackbar();
 
@@ -46,6 +49,57 @@ const FinalResultPage = () => {
           <br />
           참가자는 결과 링크에서 이름과 비밀번호로 자기 마니또를 확인해요.
         </Typography>
+
+        {isVariantB && groupPassword && (
+          <Box
+            sx={{
+              mb: 3,
+              mx: "auto",
+              maxWidth: 500,
+              px: 2,
+              py: 2,
+              borderRadius: 3,
+              border: "1px solid",
+              borderColor: "secondary.dark",
+              backgroundColor: "rgba(255, 210, 229, 0.08)",
+              // 좁은 화면에서 "저장해두세/요!"처럼 단어 중간에서 줄이 끊기지 않게
+              wordBreak: "keep-all",
+            }}
+          >
+            <Typography sx={{ fontWeight: "bold", color: "secondary.main" }}>
+              📌 {leaderName}님, 그룹 정보를 먼저 저장해두세요!
+            </Typography>
+            <Typography sx={{ mt: 1 }}>
+              그룹 이름{" "}
+              <Box component="strong" sx={{ color: "secondary.main" }}>
+                {groupName}
+              </Box>
+              <br />
+              🔑 리더용 마스터 비밀번호{" "}
+              <Box
+                component="strong"
+                sx={{ color: "secondary.main", fontSize: "1.1rem" }}
+              >
+                {groupPassword}
+              </Box>
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{ display: "block", color: "text.secondary", mt: 0.5 }}
+            >
+              &quot;기존 마니또 결과 확인하기&quot;에서 전체 결과를 다시 볼 때 필요해요.
+            </Typography>
+            <GroupShareActions
+              leaderName={leaderName}
+              groupName={groupName}
+              groupPassword={groupPassword}
+              onNotify={showSnackbar}
+              placement="result"
+              tone="dark"
+              sx={{ mt: 1.5 }}
+            />
+          </Box>
+        )}
 
         <Stack spacing={2} alignItems="center">
           {matches?.result?.map((match) => (
@@ -96,7 +150,8 @@ const FinalResultPage = () => {
         </Stack>
 
         {/* 리더가 나중에 전체 결과를 다시 조회할 때 쓰는 마스터(그룹) 비밀번호 */}
-        {groupPassword && (
+        {/* B안은 같은 내용을 상단 카드에서 공유 버튼과 함께 보여주므로 생략 */}
+        {!isVariantB && groupPassword && (
           <Box
             sx={{
               mt: 3,

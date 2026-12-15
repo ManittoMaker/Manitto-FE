@@ -11,13 +11,15 @@ export const createGroup = async (groupName, leaderName) => {
     });
 
     if (data.success && data.result) {
-      const { groupId, groupName, leaderName, password } = data.result;
+      const { groupId, groupName, leaderName, password, variant } = data.result;
 
       setGroupInfo({
         groupId,
         groupName,
         leaderName,
         groupPassword: password,
+        // 서버가 A/B를 안 주거나(서버 배포 전) 모르는 값을 주면 기존 화면(A)으로 처리
+        variant: variant === "B" ? "B" : "A",
       });
       return groupId;
     }
