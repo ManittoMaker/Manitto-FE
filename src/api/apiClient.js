@@ -4,8 +4,9 @@ import axios from "axios";
 const ATTEMPT_TIMEOUT_MS = 3000;
 // 모든 주소가 실패하면 이만큼 쉬고 다시 시도
 const RETRY_INTERVAL_MS = 1500;
-// 사용자 동작 하나에 쓰는 전체 시간. 서버 장애 전환(약 12초)보다 길게 둔다.
-const RETRY_BUDGET_MS = 25000;
+// 사용자 동작 하나에 쓰는 전체 시간. 요청은 이 시간 안에 반드시 끝난다.
+// 리허설에서 측정한 장애 전환 시간(최대 약 18초)보다 길고, 쓰기 RTO 목표(30초)보다 짧게 둔다.
+export const REQUEST_DEADLINE_MS = 25000;
 // 서버가 살아 있지만 잠시 처리하지 못한 경우. 다른 주소로 넘기거나 다시 시도한다.
 const RETRYABLE_STATUS = [502, 503, 504];
 
@@ -53,21 +54,27 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // onRetry는 첫 시도가 실패해 다시 시도하기 시작할 때 한 번 호출된다.
 const request = async (config) => {
   const { onRetry, ...axiosConfig } = config;
-  const startedAt = Date.now();
+  const deadline = Date.now() + REQUEST_DEADLINE_MS;
   let lastError;
   let retryNotified = false;
 
   while (true) {
     for (const baseURL of orderedUrls()) {
+      // 시도 한 번의 제한 시간은 마감까지 남은 시간을 넘지 않는다.
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new UnconfirmedError(lastError);
+      const attemptTimeout = Math.min(ATTEMPT_TIMEOUT_MS, remaining);
+
       try {
         const response = await http.request({
           ...axiosConfig,
           baseURL,
           // timeout과 AbortSignal을 함께 걸어 어떤 단계에서 멈춰도 끊기게 한다.
           // AbortSignal.timeout이 없는 구형 브라우저에서는 timeout만 쓴다.
+          timeout: attemptTimeout,
           signal:
             typeof AbortSignal.timeout === "function"
-              ? AbortSignal.timeout(ATTEMPT_TIMEOUT_MS)
+              ? AbortSignal.timeout(attemptTimeout)
               : undefined,
         });
         preferredUrl = baseURL;
@@ -82,7 +89,7 @@ const request = async (config) => {
       }
     }
 
-    if (Date.now() - startedAt + RETRY_INTERVAL_MS >= RETRY_BUDGET_MS) {
+    if (Date.now() + RETRY_INTERVAL_MS >= deadline) {
       throw new UnconfirmedError(lastError);
     }
     await sleep(RETRY_INTERVAL_MS);
