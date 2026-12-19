@@ -34,7 +34,7 @@ const CreateGroupPage = () => {
   useEffect(() => {
     let cancelled = false; // 언마운트 후 setState 방지 가드
 
-    // 안전장치: 요청은 마감 시간 안에 끝나야 하지만, 어떤 이유로든 그보다 5초 더 pending 상태면 점검 중 화면으로 강제 전환
+    // 안전장치: 요청이 어떤 이유로든 마감 시간 + 5초 이상 pending 상태면 점검 중 화면으로 강제 전환
     const fallbackTimer = setTimeout(() => {
       console.error("서버 응답 시간 초과 — 점검 중 화면으로 전환");
       setIsServerDown(true);

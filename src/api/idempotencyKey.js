@@ -1,6 +1,6 @@
-// 그룹 생성, 매칭 시작의 멱등 키.
-// 같은 사용자 의도(요청 종류와 입력 내용이 같음)에는 같은 키를 써서, 재시도와 다시 누르기가
-// 서버에 한 번만 반영되게 한다. 새로고침해도 유지되도록 sessionStorage에 둔다.
+// 그룹 생성·매칭 시작의 멱등 키
+// 요청 종류·입력 내용이 같으면 같은 키 사용 (재시도와 다시 누르기를 서버에 한 번만 반영)
+// 새로고침해도 유지되도록 sessionStorage에 저장
 const STORAGE_PREFIX = "idempotency-key:";
 
 const storageKey = (kind, payload) =>
@@ -19,7 +19,7 @@ const writeStorage = (key, value) => {
     if (value === null) sessionStorage.removeItem(key);
     else sessionStorage.setItem(key, value);
   } catch {
-    // 저장소를 쓸 수 없으면 이번 요청 동안만 같은 키를 쓴다.
+    // 저장소를 쓸 수 없으면 이번 요청 동안만 같은 키 사용
   }
 };
 
@@ -33,7 +33,7 @@ export const getIdempotencyKey = (kind, payload) => {
   return created;
 };
 
-// 성공 응답을 받으면 버린다. 같은 내용으로 다시 누르면 새 요청이 된다.
+// 성공 응답을 받으면 폐기 (같은 내용으로 다시 누르면 새 요청)
 export const discardIdempotencyKey = (kind, payload) => {
   writeStorage(storageKey(kind, payload), null);
 };

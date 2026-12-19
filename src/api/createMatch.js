@@ -33,8 +33,8 @@ export const submitNames = async (groupId, names, { onRetry } = {}) => {
         message: data.message || "알 수 없는 오류",
       };
     }
-    // 재시도까지 모두 실패한 경우도 같은 형태로 변환 (호출부 switch와 호환)
-    // 서버 오류 코드(-100)와 겹치지 않게 별도 코드를 쓴다.
+    // 재시도 소진도 같은 형태로 변환 (호출부 switch와 호환)
+    // 서버 오류 코드(-100)와 구분되는 별도 코드 사용
     if (error instanceof UnconfirmedError) {
       throw { code: "NO_RESPONSE", message: NO_RESPONSE_MESSAGE };
     }
