@@ -21,6 +21,8 @@ const CreateGroupPage = () => {
   const [totalGroups, setTotalGroups] = useState(null);
   const [isServerDown, setIsServerDown] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 서버 장애로 다시 시도하는 중임을 버튼에 표시
+  const [isRetrying, setIsRetrying] = useState(false);
   const [leaderName, setLeaderName] = useState("");
   const [groupName, setGroupName] = useState("");
   // 인라인 필드 검증 — 어느 필드가 비었는지 해당 필드에 직접 표시
@@ -76,8 +78,11 @@ const CreateGroupPage = () => {
     }
 
     setIsSubmitting(true); // 중복 클릭 방지
+    setIsRetrying(false);
     try {
-      const groupId = await createGroup(groupName, leaderName);
+      const groupId = await createGroup(groupName, leaderName, {
+        onRetry: () => setIsRetrying(true),
+      });
       if (!groupId) throw new Error("그룹 ID를 받아오지 못했습니다.");
 
       navigate(`/inputNames/${groupId}`);
@@ -170,7 +175,10 @@ const CreateGroupPage = () => {
           sx={{ maxWidth: 300 }}
         >
           {isSubmitting ? (
-            <CircularProgress size={22} color="inherit" />
+            <>
+              <CircularProgress size={22} color="inherit" />
+              {isRetrying && <Box component="span" sx={{ ml: 1 }}>잠시 기다려주세요</Box>}
+            </>
           ) : (
             "그룹 만들기"
           )}
