@@ -16,6 +16,8 @@ import HowItWorks from "../components/HowItWorks";
 import AppSnackbar from "../components/AppSnackbar";
 import CountUpNumber from "../components/CountUpNumber";
 import useSnackbar from "../hooks/useSnackbar";
+import useSlowNotice from "../hooks/useSlowNotice";
+import SlowNotice from "../components/SlowNotice";
 
 const CreateGroupPage = () => {
   // 그룹 수는 백그라운드로 로드 — 폼은 API 응답과 무관하게 즉시 렌더
@@ -24,6 +26,7 @@ const CreateGroupPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 서버 장애로 다시 시도하는 중임을 버튼에 표시
   const [isRetrying, setIsRetrying] = useState(false);
+  const isSlow = useSlowNotice(isSubmitting);
   const [leaderName, setLeaderName] = useState("");
   const [groupName, setGroupName] = useState("");
   // 인라인 필드 검증 — 어느 필드가 비었는지 해당 필드에 직접 표시
@@ -184,6 +187,7 @@ const CreateGroupPage = () => {
             "그룹 만들기"
           )}
         </Button>
+        <SlowNotice show={isSlow} />
       </Box>
       <Button
         variant="outlined"

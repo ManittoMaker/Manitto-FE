@@ -1,5 +1,6 @@
 import { Box, Typography, Button, Modal, CircularProgress } from "@mui/material";
 import GroupShareActions from "./GroupShareActions";
+import SlowNotice from "./SlowNotice";
 
 // 매칭 직전 확인 모달
 // showShareInfo=true (A안): 그룹 이름·비밀번호 안내와 복사/카톡공유 버튼을 함께 보여준다.
@@ -15,6 +16,7 @@ const GroupInfoModal = ({
   onConfirm,
   isSubmitting = false,
   isRetrying = false,
+  isSlow = false,
   onNotify,
 }) => {
   return (
@@ -101,6 +103,8 @@ const GroupInfoModal = ({
             fontWeight: "bold",
             color: "white",
             "&:hover": { backgroundColor: "#FF85A2" },
+            // 다크 테마의 비활성 스타일은 흰 모달에서 보이지 않으므로 같은 색에 투명도만 낮춤
+            "&.Mui-disabled": { backgroundColor: "#ED4264", color: "white", opacity: 0.7 },
           }}
           onClick={onConfirm}
         >
@@ -113,6 +117,7 @@ const GroupInfoModal = ({
             "매칭 진행"
           )}
         </Button>
+        <SlowNotice show={isSlow} color="grey.600" />
       </Box>
     </Modal>
   );

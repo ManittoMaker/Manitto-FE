@@ -17,6 +17,7 @@ import GroupInfoModal from "../components/GroupInfoModal";
 import StepIndicator from "../components/StepIndicator";
 import AppSnackbar from "../components/AppSnackbar";
 import useSnackbar from "../hooks/useSnackbar";
+import useSlowNotice from "../hooks/useSlowNotice";
 import { submitNames } from "../api/createMatch";
 import { NO_RESPONSE_MESSAGE, SERVER_ERROR_MESSAGE } from "../api/apiClient";
 import { trackEvent } from "../utils/analytics";
@@ -31,6 +32,7 @@ const InputNamesPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 서버 장애로 다시 시도하는 중임을 버튼에 표시
   const [isRetrying, setIsRetrying] = useState(false);
+  const isSlow = useSlowNotice(isSubmitting);
   const inputRef = useRef(null);
   const { showSnackbar, snackbarProps } = useSnackbar();
   const navigate = useNavigate();
@@ -319,6 +321,7 @@ const InputNamesPage = () => {
           onConfirm={handleSubmitNames}
           isSubmitting={isSubmitting}
           isRetrying={isRetrying}
+          isSlow={isSlow}
           onNotify={showSnackbar}
         />
       </Box>
