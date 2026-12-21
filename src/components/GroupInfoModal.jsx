@@ -1,5 +1,6 @@
 import { Box, Typography, Button, Modal, CircularProgress } from "@mui/material";
 import GroupShareActions from "./GroupShareActions";
+import SlowNotice from "./SlowNotice";
 
 // 매칭 직전 확인 모달
 // showShareInfo=true (A안): 그룹 이름·비밀번호 안내와 복사/카톡공유 버튼을 함께 보여준다.
@@ -15,6 +16,7 @@ const GroupInfoModal = ({
   onConfirm,
   isSubmitting = false,
   isRetrying = false,
+  isSlow = false,
   onNotify,
 }) => {
   return (
@@ -113,6 +115,7 @@ const GroupInfoModal = ({
             "매칭 진행"
           )}
         </Button>
+        <SlowNotice show={isSlow} />
       </Box>
     </Modal>
   );

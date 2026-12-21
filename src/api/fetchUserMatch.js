@@ -13,12 +13,13 @@ const ERROR_MESSAGES = {
 // 위에 없는 코드로 조회가 실패했을 때의 대비용 문구
 const MISMATCH_MESSAGE = "이름 또는 비밀번호를 다시 확인해주세요.";
 
-export const fetchUserMatch = async (groupId, name, password) => {
+export const fetchUserMatch = async (groupId, name, password, { onRetry } = {}) => {
   try {
     const response = await apiClient.get(
       `/api/matches/${groupId}/result/user/${encodeURIComponent(name)}`,
       {
         params: { password },
+        onRetry,
       }
     );
 

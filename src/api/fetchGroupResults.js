@@ -3,7 +3,7 @@ import apiClient from "./apiClient";
 // 리더용 그룹 결과 조회
 // 조회 실패(4xx)는 예외로 던지지 않고 { success: false, code, message }로 반환해
 // 호출부(CheckResultsPage)가 code별 안내 문구를 고를 수 있게 한다.
-export const fetchGroupResults = async (leaderName, groupName, password) => {
+export const fetchGroupResults = async (leaderName, groupName, password, { onRetry } = {}) => {
   try {
     const response = await apiClient.get("/api/matches/results", {
       params: {
@@ -11,6 +11,7 @@ export const fetchGroupResults = async (leaderName, groupName, password) => {
         groupName,
         password,
       },
+      onRetry,
     });
 
     return response.data;

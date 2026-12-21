@@ -14,6 +14,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import AppSnackbar from "../components/AppSnackbar";
 import useSnackbar from "../hooks/useSnackbar";
+import useSlowNotice from "../hooks/useSlowNotice";
+import SlowNotice from "../components/SlowNotice";
 import { fetchGroupResults } from "../api/fetchGroupResults";
 import { shareOrCopy } from "../utils/share";
 
@@ -24,6 +26,9 @@ const CheckResultsPage = () => {
   const [results, setResults] = useState([]);
   const [groupId, setGroupId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 서버 장애로 다시 시도하는 중임을 버튼에 표시
+  const [isRetrying, setIsRetrying] = useState(false);
+  const isSlow = useSlowNotice(isSubmitting);
   const [fieldErrors, setFieldErrors] = useState({
     leaderName: false,
     groupName: false,
@@ -46,12 +51,14 @@ const CheckResultsPage = () => {
     }
 
     setIsSubmitting(true); // 중복 클릭 방지
+    setIsRetrying(false);
     try {
       // 모바일 자동완성·붙여넣기로 끼어든 앞뒤 공백 때문에 조회가 실패하지 않도록 제거
       const apiResult = await fetchGroupResults(
         leaderName.trim(),
         groupName.trim(),
-        password.trim()
+        password.trim(),
+        { onRetry: () => setIsRetrying(true) }
       );
 
       if (apiResult.success && apiResult.result?.result?.length > 0) {
@@ -181,8 +188,16 @@ const CheckResultsPage = () => {
           onClick={handleSubmit}
           disabled={isSubmitting}
         >
-          {isSubmitting ? <CircularProgress size={22} color="inherit" /> : "결과 확인"}
+          {isSubmitting ? (
+            <>
+              <CircularProgress size={22} color="inherit" />
+              {isRetrying && <Box component="span" sx={{ ml: 1 }}>잠시 기다려주세요</Box>}
+            </>
+          ) : (
+            "결과 확인"
+          )}
         </Button>
+        <SlowNotice show={isSlow} />
         {results.length > 0 && (
           <Card sx={{ mt: 2 }}>
             <CardContent>

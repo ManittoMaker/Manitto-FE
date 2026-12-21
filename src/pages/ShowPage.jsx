@@ -12,6 +12,8 @@ import confetti from "canvas-confetti";
 import GoogleAd from "../components/GoogleAdComponent";
 import AppSnackbar from "../components/AppSnackbar";
 import useSnackbar from "../hooks/useSnackbar";
+import useSlowNotice from "../hooks/useSlowNotice";
+import SlowNotice from "../components/SlowNotice";
 import { fetchUserMatch } from "../api/fetchUserMatch";
 import apiClient from "../api/apiClient";
 
@@ -23,6 +25,9 @@ const ShowPage = () => {
   const [result, setResult] = useState(null);
   const [groupName, setGroupName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 서버 장애로 다시 시도하는 중임을 버튼에 표시
+  const [isRetrying, setIsRetrying] = useState(false);
+  const isSlow = useSlowNotice(isSubmitting);
   const [fieldErrors, setFieldErrors] = useState({ name: false, password: false });
   const { showSnackbar, snackbarProps } = useSnackbar();
 
@@ -97,8 +102,11 @@ const ShowPage = () => {
     }
 
     setIsSubmitting(true); // 중복 클릭 방지
+    setIsRetrying(false);
     try {
-      const apiResult = await fetchUserMatch(groupId, name.trim(), password.trim());
+      const apiResult = await fetchUserMatch(groupId, name.trim(), password.trim(), {
+        onRetry: () => setIsRetrying(true),
+      });
 
       if (apiResult.success && apiResult.result) {
         setResult({
@@ -168,8 +176,16 @@ const ShowPage = () => {
           fullWidth
           sx={{ maxWidth: 300 }}
         >
-          {isSubmitting ? <CircularProgress size={22} color="inherit" /> : "결과 확인"}
+          {isSubmitting ? (
+            <>
+              <CircularProgress size={22} color="inherit" />
+              {isRetrying && <Box component="span" sx={{ ml: 1 }}>잠시 기다려주세요</Box>}
+            </>
+          ) : (
+            "결과 확인"
+          )}
         </Button>
+        <SlowNotice show={isSlow} />
 
         {result && (
           <>
