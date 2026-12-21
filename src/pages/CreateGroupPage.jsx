@@ -10,6 +10,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { createGroup } from "../api/createGroup";
 import { fetchTotalGroups } from "../api/fetchTotalGroups";
+import { REQUEST_DEADLINE_MS } from "../api/apiClient";
 import MaintenanceNotice from "../components/MaintenanceNotice";
 import HowItWorks from "../components/HowItWorks";
 import AppSnackbar from "../components/AppSnackbar";
@@ -21,6 +22,8 @@ const CreateGroupPage = () => {
   const [totalGroups, setTotalGroups] = useState(null);
   const [isServerDown, setIsServerDown] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 서버 장애로 다시 시도하는 중임을 버튼에 표시
+  const [isRetrying, setIsRetrying] = useState(false);
   const [leaderName, setLeaderName] = useState("");
   const [groupName, setGroupName] = useState("");
   // 인라인 필드 검증 — 어느 필드가 비었는지 해당 필드에 직접 표시
@@ -31,11 +34,11 @@ const CreateGroupPage = () => {
   useEffect(() => {
     let cancelled = false; // 언마운트 후 setState 방지 가드
 
-    // 안전장치: 요청이 어떤 이유로든 8초 이상 pending 상태면 점검 중 화면으로 강제 전환
+    // 안전장치: 요청이 어떤 이유로든 마감 시간 + 5초 이상 pending 상태면 점검 중 화면으로 강제 전환
     const fallbackTimer = setTimeout(() => {
       console.error("서버 응답 시간 초과 — 점검 중 화면으로 전환");
       setIsServerDown(true);
-    }, 8000);
+    }, REQUEST_DEADLINE_MS + 5000);
 
     const loadTotalGroups = async () => {
       try {
@@ -76,8 +79,11 @@ const CreateGroupPage = () => {
     }
 
     setIsSubmitting(true); // 중복 클릭 방지
+    setIsRetrying(false);
     try {
-      const groupId = await createGroup(groupName, leaderName);
+      const groupId = await createGroup(groupName, leaderName, {
+        onRetry: () => setIsRetrying(true),
+      });
       if (!groupId) throw new Error("그룹 ID를 받아오지 못했습니다.");
 
       navigate(`/inputNames/${groupId}`);
@@ -170,7 +176,10 @@ const CreateGroupPage = () => {
           sx={{ maxWidth: 300 }}
         >
           {isSubmitting ? (
-            <CircularProgress size={22} color="inherit" />
+            <>
+              <CircularProgress size={22} color="inherit" />
+              {isRetrying && <Box component="span" sx={{ ml: 1 }}>잠시 기다려주세요</Box>}
+            </>
           ) : (
             "그룹 만들기"
           )}

@@ -9,6 +9,7 @@ const GroupInfoModal = ({
   onCopy,
   onConfirm,
   isSubmitting = false,
+  isRetrying = false,
   onNotify,
 }) => {
   const handleKakaoShare = () => {
@@ -143,7 +144,10 @@ const GroupInfoModal = ({
           onClick={onConfirm}
         >
           {isSubmitting ? (
-            <CircularProgress size={22} color="inherit" />
+            <>
+              <CircularProgress size={22} color="inherit" />
+              {isRetrying && <Box component="span" sx={{ ml: 1 }}>잠시 기다려주세요</Box>}
+            </>
           ) : (
             "매칭 진행"
           )}
