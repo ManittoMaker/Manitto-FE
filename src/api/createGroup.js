@@ -1,16 +1,24 @@
-import apiClient from "./apiClient";
+import apiClient, {
+  UnconfirmedError,
+  NO_RESPONSE_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+} from "./apiClient";
+import { getIdempotencyKey, discardIdempotencyKey } from "./idempotencyKey";
 import useGroupStore from "../store/groupStore";
 
-export const createGroup = async (groupName, leaderName) => {
+export const createGroup = async (groupName, leaderName, { onRetry } = {}) => {
   const { setGroupInfo } = useGroupStore.getState();
+  const body = { groupName, leaderName };
+  const idempotencyKey = getIdempotencyKey("createGroup", body);
 
   try {
-    const { data } = await apiClient.post("/api/groups", {
-      groupName,
-      leaderName,
+    const { data } = await apiClient.post("/api/groups", body, {
+      headers: { "Idempotency-Key": idempotencyKey },
+      onRetry,
     });
 
     if (data.success && data.result) {
+      discardIdempotencyKey("createGroup", body);
       const { groupId, groupName, leaderName, password, variant } = data.result;
 
       setGroupInfo({
@@ -33,9 +41,8 @@ export const createGroup = async (groupName, leaderName) => {
 
     if (status === 406) throw new Error("그룹이 존재하지 않습니다.");
     if (status === 422) throw new Error(`입력 값 오류: ${serverMessage}`);
-    if (error.code === "ECONNABORTED" || error.code === "ERR_CANCELED") {
-      throw new Error("서버가 응답하지 않습니다. 잠시 후 다시 시도해주세요.");
-    }
+    if (status === 500) throw new Error(SERVER_ERROR_MESSAGE);
+    if (error instanceof UnconfirmedError) throw new Error(NO_RESPONSE_MESSAGE);
     // 기타 HTTP 에러도 사용자에게 영어 원문 대신 한국어 메시지로 노출
     if (error.response) {
       throw new Error(`API 오류: ${serverMessage || "잠시 후 다시 시도해주세요."}`);

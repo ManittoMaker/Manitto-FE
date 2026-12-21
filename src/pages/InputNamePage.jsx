@@ -18,6 +18,7 @@ import StepIndicator from "../components/StepIndicator";
 import AppSnackbar from "../components/AppSnackbar";
 import useSnackbar from "../hooks/useSnackbar";
 import { submitNames } from "../api/createMatch";
+import { NO_RESPONSE_MESSAGE, SERVER_ERROR_MESSAGE } from "../api/apiClient";
 import { trackEvent } from "../utils/analytics";
 import useGroupStore from "../store/groupStore";
 
@@ -28,6 +29,8 @@ const InputNamesPage = () => {
   const [selectedName, setSelectedName] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 서버 장애로 다시 시도하는 중임을 버튼에 표시
+  const [isRetrying, setIsRetrying] = useState(false);
   const inputRef = useRef(null);
   const { showSnackbar, snackbarProps } = useSnackbar();
   const navigate = useNavigate();
@@ -118,8 +121,11 @@ const InputNamesPage = () => {
 
     trackEvent("match_confirm_click");
     setIsSubmitting(true); // 매칭은 되돌릴 수 없으므로 중복 요청 방지가 특히 중요
+    setIsRetrying(false);
     try {
-      const result = await submitNames(groupId, names);
+      const result = await submitNames(groupId, names, {
+        onRetry: () => setIsRetrying(true),
+      });
 
       // 성공 응답이라도 result가 비어 있으면 빈 결과 화면으로 넘어가지 않도록 방어
       if (!result?.result) {
@@ -147,7 +153,11 @@ const InputNamesPage = () => {
           userMessage = "올바르지 않은 입력값입니다. 이름을 다시 확인해주세요.";
           break;
         case -100:
-          userMessage = "서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.";
+        case 500:
+          userMessage = SERVER_ERROR_MESSAGE;
+          break;
+        case "NO_RESPONSE":
+          userMessage = NO_RESPONSE_MESSAGE;
           break;
       }
 
@@ -308,6 +318,7 @@ const InputNamesPage = () => {
           showShareInfo={variant !== "B"}
           onConfirm={handleSubmitNames}
           isSubmitting={isSubmitting}
+          isRetrying={isRetrying}
           onNotify={showSnackbar}
         />
       </Box>
