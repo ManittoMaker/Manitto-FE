@@ -1,4 +1,8 @@
-import apiClient from "./apiClient";
+import apiClient, {
+  UnconfirmedError,
+  NO_RESPONSE_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+} from "./apiClient";
 
 // 개인 결과 조회 실패 코드별 안내 문구 (ManittoMaker/Manitto-FE#1, Manitto-BE#55)
 const ERROR_MESSAGES = {
@@ -37,6 +41,14 @@ export const fetchUserMatch = async (groupId, name, password, { onRetry } = {}) 
     // 406(조회 실패)·401(비밀번호 불일치)인데 위에 없는 코드면 입력값 확인을 안내
     if (status === 406 || status === 401) {
       return { success: false, code, message: MISMATCH_MESSAGE };
+    }
+
+    // 재시도 소진은 응답 없음, 500은 서버 오류로 다른 화면과 같은 문구 사용
+    if (error instanceof UnconfirmedError) {
+      return { success: false, message: NO_RESPONSE_MESSAGE };
+    }
+    if (status === 500) {
+      return { success: false, message: SERVER_ERROR_MESSAGE };
     }
 
     return {
