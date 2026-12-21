@@ -17,6 +17,11 @@ import useSnackbar from "../hooks/useSnackbar";
 import useSlowNotice from "../hooks/useSlowNotice";
 import SlowNotice from "../components/SlowNotice";
 import { fetchGroupResults } from "../api/fetchGroupResults";
+import {
+  UnconfirmedError,
+  NO_RESPONSE_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+} from "../api/apiClient";
 import { shareOrCopy } from "../utils/share";
 
 const CheckResultsPage = () => {
@@ -92,7 +97,11 @@ const CheckResultsPage = () => {
       }
     } catch (error) {
       console.error("결과 확인 실패:", error);
-      showSnackbar("결과를 불러오는 중 오류가 발생했습니다.", "error");
+      // 재시도 소진은 응답 없음, 500은 서버 오류로 다른 화면과 같은 문구 사용
+      let msg = "결과를 불러오는 중 오류가 발생했습니다.";
+      if (error instanceof UnconfirmedError) msg = NO_RESPONSE_MESSAGE;
+      else if (error.response?.status === 500) msg = SERVER_ERROR_MESSAGE;
+      showSnackbar(msg, "error");
     } finally {
       setIsSubmitting(false);
     }
